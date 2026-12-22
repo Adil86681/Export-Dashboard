@@ -1564,7 +1564,6 @@
   <div class="tab-nav">
     <button class="tab-btn active" onclick="switchTab('calculator')">📦 Rate Calculator</button>
     <button class="tab-btn" onclick="switchTab('repository')">📋 Shipment Repository</button>
-    <button class="tab-btn" onclick="switchTab('repository-v2')">🧾 Repository v2</button>
     <button class="tab-btn" onclick="switchTab('products')">🗂 Product Info</button>
     <button class="tab-btn" onclick="switchTab('quote')">📝 Create Quote</button>
   </div>
@@ -1655,28 +1654,6 @@
   <!-- ══════════════════════════════════════════════════════════ -->
   <div id="tab-repository" class="tab-panel">
 
-    <div class="repo-controls">
-      <input type="text" id="repo-search" placeholder="Search client, order ID, item, country…" oninput="renderRepo()" />
-      <select id="repo-filter-client" onchange="renderRepo()">
-        <option value="">All Clients</option>
-      </select>
-      <select id="repo-filter-ior" onchange="renderRepo()">
-        <option value="">All IOR Partners</option>
-      </select>
-      <span class="repo-stats" id="repo-stats"></span>
-      <button class="add-shipment-btn" onclick="openAddShipment()">+ Add New Shipment</button>
-      <button class="open-sheet-btn" onclick="openSourceSheet()" title="Open the source Google Sheet in a new tab">📊 Open Source Sheet</button>
-    </div>
-
-    <div id="repo-content"></div>
-
-  </div><!-- end tab-repository -->
-
-  <!-- ══════════════════════════════════════════════════════════ -->
-  <!-- TAB 2b: SHIPMENT REPOSITORY v2 (invoice style)              -->
-  <!-- ══════════════════════════════════════════════════════════ -->
-  <div id="tab-repository-v2" class="tab-panel">
-
     <div class="repo2-controls">
       <input type="text" id="repo2-search" placeholder="Search client, order ID, item, country…" oninput="renderRepoV2()" />
       <select id="repo2-filter-client" onchange="renderRepoV2()">
@@ -1692,7 +1669,7 @@
 
     <div id="repo2-content"></div>
 
-  </div><!-- end tab-repository-v2 -->
+  </div><!-- end tab-repository -->
 
   <!-- ══════════════════════════════════════════════════════════ -->
   <!-- TAB 3: PRODUCT INFO                                         -->
@@ -1982,6 +1959,7 @@
           <option value="">— Select origin —</option>
           <option value="United States">🇺🇸 United States</option>
           <option value="Germany">🇩🇪 Germany</option>
+          <option value="Singapore">🇸🇬 Singapore</option>
         </select>
       </div>
       <div class="field">
@@ -2150,21 +2128,21 @@
             <label>Taxes</label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-taxes" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-taxes" value="" placeholder="0.00" step="0.01" min="0" oninput="recalcModal()" />
             </div>
           </div>
           <div class="modal-field">
             <label>IOR Fees</label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-ior-fee" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-ior-fee" value="" placeholder="0.00" step="0.01" min="0" oninput="recalcModal()" />
             </div>
           </div>
           <div class="modal-field">
             <label>Fixed Cost</label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-fixed" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-fixed" value="" placeholder="0.00" step="0.01" min="0" oninput="recalcModal()" />
             </div>
           </div>
           <div class="modal-field">
@@ -2175,24 +2153,24 @@
             </div>
           </div>
           <div class="modal-field">
-            <label>Handling</label>
+            <label>FB Cost (internal) <span style="font-size:9px;color:var(--muted);font-weight:400;">auto</span></label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-handling" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-fbcost" value="" placeholder="0.00" step="0.01" min="0" readonly style="opacity:0.75;cursor:default;" />
             </div>
           </div>
           <div class="modal-field">
-            <label>Quote to Customer</label>
+            <label>FB Handling Fees (8% of FB Cost) <span style="font-size:9px;color:var(--muted);font-weight:400;">auto</span></label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-quote-input" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-handling" value="" placeholder="0.00" step="0.01" min="0" readonly style="opacity:0.75;cursor:default;" />
             </div>
           </div>
           <div class="modal-field">
-            <label>FB Cost (internal)</label>
+            <label>Quote to Customer <span style="font-size:9px;color:var(--muted);font-weight:400;">auto</span></label>
             <div class="input-wrap-modal">
               <span class="input-prefix-modal">$</span>
-              <input type="number" id="m-fbcost" value="" placeholder="0.00" step="0.01" min="0" />
+              <input type="number" id="m-quote-input" value="" placeholder="0.00" step="0.01" min="0" readonly style="opacity:0.75;cursor:default;" />
             </div>
           </div>
         </div>
@@ -2335,12 +2313,11 @@
 <script>
 // ── TAB SWITCHER ────────────────────────────────────────────────
 function switchTab(name) {
-  const tabs = ['calculator','repository','repository-v2','products','quote'];
+  const tabs = ['calculator','repository','products','quote'];
   document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', tabs[i] === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
-  if (name === 'repository') initRepo();
-  if (name === 'repository-v2') initRepoV2();
+  if (name === 'repository') initRepoV2();
   if (name === 'products') renderProductTable();
   if (name === 'quote') onQuoteWarehouseChange();
 }
@@ -2394,9 +2371,7 @@ const WH_MAP = { US:'us', DE:'de', 'DE-RETURNS':'de_ret', SG:'sg' };
 async function loadRates() {
   try {
     const text = await fetch(csvUrl(ratesGid)).then(r => r.text());
-    const lines = text.trim().split('\n');
-    // Header: Country, Warehouse, Local Duties (%), IOR Min Fee (USD), Fixed Cost (USD), Transit Time, Currency
-    const dataLines = lines.slice(1);
+    const rows = parseCSV(text);
 
     rates = {
       us:     { currency: 'USD', countries: {} },
@@ -2406,22 +2381,14 @@ async function loadRates() {
     };
     const WH_KEY = { 'US': 'us', 'SG': 'sg', 'DE': 'de', 'DE-RETURNS': 'de_ret' };
 
-    dataLines.forEach(line => {
-      const vals = [];
-      let cur = '', inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        if (line[i] === '"') { inQ = !inQ; }
-        else if (line[i] === ',' && !inQ) { vals.push(cur); cur = ''; }
-        else { cur += line[i]; }
-      }
-      vals.push(cur);
-
-      const country = (vals[0] || '').trim();
-      const wh      = (vals[1] || '').trim();
-      const duty    = parseFloat(vals[2]) || 0;
-      const ior     = parseFloat(vals[3]) || 0;
-      const fixed   = parseFloat(vals[4]) || 0;
-      const transit = (vals[5] || '').trim();
+    rows.forEach(row => {
+      const country = (row['Country'] || '').trim();
+      const wh      = (row['Warehouse'] || '').trim();
+      // Support column names with or without currency suffix
+      const duty    = parseFloat(row['Local Duties (%)'] || row['Local Duties'] || 0) || 0;
+      const ior     = parseFloat(row['IOR Min Fee (USD)'] || row['IOR Min Fee'] || 0) || 0;
+      const fixed   = parseFloat(row['Fixed Cost (USD)']  || row['Fixed Cost']  || 0) || 0;
+      const transit = (row['Transit Time'] || '').trim();
 
       const key = WH_KEY[wh];
       if (!key || !country) return;
@@ -3625,15 +3592,25 @@ function onModalWarehouseChange() {
   autoFillCosts();
 }
 
-// Auto-populate IOR Fee, Fixed Cost, and Handling from loaded rates
+// Auto-populate IOR Fee, Fixed Cost, and Taxes from loaded rates
 function autoFillCosts() {
   const wh      = document.getElementById('m-warehouse').value;
   const country = document.getElementById('m-dest-country').value;
   if (!wh || !country) return;
   const r = getCountryRate(country, WH_MAP[wh]);
   if (!r) return;
-  document.getElementById('m-ior-fee').value = r.ior;
-  document.getElementById('m-fixed').value   = r.fixed;
+  document.getElementById('m-ior-fee').value = r.ior  > 0 ? r.ior  : '';
+  document.getElementById('m-fixed').value   = r.fixed > 0 ? r.fixed : '';
+  // Calculate taxes from duty rate × total declared item value
+  if (r.duty > 0) {
+    let totalVal = 0;
+    document.querySelectorAll('#m-items-container .ir-value').forEach(inp => {
+      totalVal += parseFloat(inp.value) || 0;
+    });
+    if (totalVal > 0) {
+      document.getElementById('m-taxes').value = (totalVal * r.duty / 100).toFixed(2);
+    }
+  }
   recalcModal();
 }
 
@@ -3649,7 +3626,15 @@ function onCountrySelect(selectEl) {
 }
 
 function recalcModal() {
-  // No-op: calculations removed. Cost fields are entered directly.
+  const taxes    = parseFloat(document.getElementById('m-taxes').value)   || 0;
+  const ior      = parseFloat(document.getElementById('m-ior-fee').value)  || 0;
+  const fixed    = parseFloat(document.getElementById('m-fixed').value)    || 0;
+  const fbCost   = taxes + ior + fixed;
+  const handling = fbCost * 0.08;
+  const quote    = fbCost + handling;
+  document.getElementById('m-fbcost').value     = fbCost   > 0 ? fbCost.toFixed(2)   : '';
+  document.getElementById('m-handling').value   = handling > 0 ? handling.toFixed(2) : '';
+  document.getElementById('m-quote-input').value = quote   > 0 ? quote.toFixed(2)    : '';
 }
 
 async function submitShipment() {
@@ -4639,6 +4624,10 @@ function onRfqOriginChange() {
   var addrEl  = document.getElementById('rfq-origin-address');
   if (country === 'United States') {
     addrEl.value = '3815 West Parkway Blvd, West Valley City, Utah, 84120';
+  } else if (country === 'Germany') {
+    addrEl.value = '';
+  } else if (country === 'Singapore') {
+    addrEl.value = '';
   } else {
     addrEl.value = '';
   }
