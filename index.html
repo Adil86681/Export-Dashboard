@@ -825,7 +825,7 @@
   /* Line item rows */
   .item-row {
     display: grid;
-    grid-template-columns: 120px 1fr 60px 60px 90px 28px;
+    grid-template-columns: 1fr 60px 60px 90px 28px;
     gap: 6px;
     margin-bottom: 6px;
     align-items: center;
@@ -854,7 +854,7 @@
   }
   .item-row-header {
     display: grid;
-    grid-template-columns: 120px 1fr 60px 60px 90px 28px;
+    grid-template-columns: 1fr 60px 60px 90px 28px;
     gap: 6px;
     margin-bottom: 4px;
   }
@@ -1207,8 +1207,8 @@
 
   @media (max-width: 600px) {
     .modal-grid-2, .modal-grid-3 { grid-template-columns: 1fr; }
-    .item-row { grid-template-columns: 100px 1fr 50px 50px 80px 28px; }
-    .item-row-header { grid-template-columns: 100px 1fr 50px 50px 80px 28px; }
+    .item-row { grid-template-columns: 1fr 50px 50px 80px 28px; }
+    .item-row-header { grid-template-columns: 1fr 50px 50px 80px 28px; }
   }
 
   /* ── CLERK AUTH GATE ──────────────────────────────────────────── */
@@ -3170,8 +3170,7 @@ function openEditShipment(num) {
     const rowId = 'item-row-' + itemRowCount;
     const row = document.getElementById(rowId);
     if (!row) return;
-    const countrySelect = row.querySelector('.ir-country');
-    if (countrySelect) countrySelect.value = item.country || '';
+    // Country is now set at the shipment level (m-dest-country), not per line item
     const itemInput = row.querySelector('.ir-item');
     if (itemInput) itemInput.value = item.item || '';
     const countInput  = row.querySelector('.ir-count');
@@ -3252,7 +3251,7 @@ function getAllProducts() { return allProducts; }
 // ── ITEM ROW BUILDER ─────────────────────────────────────────────
 function buildItemRowHeader() {
   return `<div class="item-row-header" id="item-row-header">
-    <span>Country</span><span>Item / Description</span><span>Count</span><span>Weight</span><span>Value ($)</span><span></span>
+    <span>Item / Description</span><span>Count</span><span>Weight</span><span>Value ($)</span><span></span>
   </div>`;
 }
 
@@ -3265,7 +3264,6 @@ function addItemRow() {
   const countryOpts = ['<option value="">— Select —</option>',
     ...[...allCountries].sort().map(c => `<option>${c}</option>`)].join('');
   const html = `<div class="item-row" id="${id}">
-    <select class="ir-country" onchange="onCountrySelect(this)">${countryOpts}</select>
     <div class="prod-dropdown-wrap" id="pdw-${id}">
       <input type="text" class="prod-input ir-item" placeholder="Select product…" readonly
         onclick="toggleProdDropdown('${id}')" />
@@ -3382,6 +3380,7 @@ function selectProdOption(rowId, optEl) {
   if (w) w.value = weight;
   if (v && value) v.value = parseFloat(value) || '';
   document.getElementById('pdw-' + rowId).classList.remove('open');
+  recalcTaxes();
   recalcModal();
 }
 
@@ -3649,16 +3648,16 @@ async function submitShipment() {
   const client  = document.getElementById('m-client').value.trim();
   const month   = document.getElementById('m-month').value;
 
+  const destCountry = document.getElementById('m-dest-country').value.trim() || '—';
   const rows = document.querySelectorAll('#m-items-container .item-row');
   const items = [];
   rows.forEach(row => {
-    const country = row.querySelector('.ir-country').value.trim();
     const item    = row.querySelector('.ir-item').value.trim();
     const count   = parseInt(row.querySelector('.ir-count').value) || 0;
     const weight  = parseInt(row.querySelector('.ir-weight').value) || 0;
     const value   = parseFloat(row.querySelector('.ir-value').value) || 0;
-    if (country || item || count || weight || value) {
-      items.push({ country: country || '—', item, count, weight, value: fmtMoney(value) });
+    if (item || count || weight || value) {
+      items.push({ country: destCountry, item, count, weight, value: fmtMoney(value) });
     }
   });
 
@@ -4630,9 +4629,9 @@ function onRfqOriginChange() {
   if (country === 'United States') {
     addrEl.value = '3815 West Parkway Blvd, West Valley City, Utah, 84120';
   } else if (country === 'Germany') {
-    addrEl.value = '';
+    addrEl.value = 'Lise-Meitner-Str. 10, D-63303 Dreieich, Germany';
   } else if (country === 'Singapore') {
-    addrEl.value = '';
+    addrEl.value = '#05-15, 60 Kaki Bukit Place, Singapore, 415979';
   } else {
     addrEl.value = '';
   }
