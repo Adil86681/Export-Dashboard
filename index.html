@@ -2783,6 +2783,7 @@ function renderBlockV2(s) {
         <div class="inv-banner">Shipment #${s.num}</div>
         <div class="inv-meta-head">
           <div>Client Name</div>
+          <div>End User Name</div>
           <div>Firstbase Order ID</div>
           <div>Planned Ship Date</div>
           <div>Confirmed Ship Date</div>
@@ -2792,6 +2793,7 @@ function renderBlockV2(s) {
         </div>
         <div class="inv-meta-row">
           <div><em>${e(s.client)}</em></div>
+          <div>${e(s.endUser)}</div>
           <div>${e(s.orderId)}</div>
           <div>${e(s.planned)}</div>
           <div>${e(s.confirmed)}</div>
