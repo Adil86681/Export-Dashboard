@@ -1489,6 +1489,31 @@
   }
   .inv-meta-row > div:last-child, .inv-cost-row > div:last-child { border-right: none; }
 
+  /* Warehouse + Destination row — 2 columns */
+  .inv-ship-head, .inv-ship-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+  .inv-ship-head > div {
+    padding: 8px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+  }
+  .inv-ship-head > div:last-child { border-right: none; }
+  .inv-ship-row > div {
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+  }
+  .inv-ship-row > div:last-child { border-right: none; }
+  .inv-ship-row { background: #fef9c3; }
+
   /* Yellow band — meta info (matches sheet's yellow tint) */
   .inv-meta-row { background: #fef9c3; }
   /* Blue band — cost section header (matches sheet's blue tint) */
@@ -2531,7 +2556,7 @@ async function loadShipments() {
       quote:     r['Quote'] || '',
       fbCost:    r['FB Cost'] || '',
       warehouse:    r['Warehouse'] || '',
-      destCountry:  r['Destination Country'] || '',
+      destCountry:  r['Destination Country'] || r['Destination'] || '',
       deliveryDays: r['Delivery Days'] || '',
       items: (r['Item Countries']||'').split(' | ').map((c,i) => ({
         country: c.trim(),
@@ -2823,6 +2848,14 @@ function renderBlockV2(s) {
           <div>${e(s.delivery)}</div>
           <div>${e(s.ior)}</div>
           <div>${e(s.invoice)}</div>
+        </div>
+        <div class="inv-ship-head">
+          <div>Warehouse</div>
+          <div>Destination Country</div>
+        </div>
+        <div class="inv-ship-row">
+          <div>${e(s.warehouse) || '—'}</div>
+          <div>${e(s.destCountry) || '—'}</div>
         </div>
         <div class="inv-cost-head">
           <div>Local Tax and Duties</div>
