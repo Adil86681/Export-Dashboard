@@ -2530,8 +2530,9 @@ async function loadShipments() {
       handling:  r['Handling'] || '',
       quote:     r['Quote'] || '',
       fbCost:    r['FB Cost'] || '',
-      warehouse:   r['Warehouse'] || '',
-      destCountry: r['Destination Country'] || '',
+      warehouse:    r['Warehouse'] || '',
+      destCountry:  r['Destination Country'] || '',
+      deliveryDays: r['Delivery Days'] || '',
       items: (r['Item Countries']||'').split(' | ').map((c,i) => ({
         country: c.trim(),
         item:    ((r['Item Names']||'').split(' | ')[i]||'').trim(),
@@ -2742,9 +2743,21 @@ function renderBlockV2(s) {
     ? `<span style="font-family:'DM Mono',monospace;font-size:11px;color:#7c3aed;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);border-radius:4px;padding:2px 8px;white-space:nowrap;">🌍 ${e(countries.join(', '))}</span>`
     : '';
   // Delivery date or pending badge
-  const deliveryHtml = s.delivery
-    ? `<span style="font-family:'DM Mono',monospace;font-size:11px;color:#047857;background:#d1fae5;border:1px solid #6ee7b7;border-radius:4px;padding:2px 8px;white-space:nowrap;">✅ ${e(s.delivery)}</span>`
-    : `<span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 8px;white-space:nowrap;">⏳ Delivery Pending</span>`;
+  let deliveryHtml;
+  if (s.delivery) {
+    let deliveryTimeHtml = '';
+    const days = s.deliveryDays || (() => {
+      if (!s.confirmed) return '';
+      const d = Math.round((new Date(s.delivery) - new Date(s.confirmed)) / 86400000);
+      return (!isNaN(d) && d > 0) ? String(d) : '';
+    })();
+    if (days) {
+      deliveryTimeHtml = ` <span style="font-family:'DM Mono',monospace;font-size:11px;color:#1d4ed8;background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:2px 8px;white-space:nowrap;">🕐 ${days} days</span>`;
+    }
+    deliveryHtml = `<span style="font-family:'DM Mono',monospace;font-size:11px;color:#047857;background:#d1fae5;border:1px solid #6ee7b7;border-radius:4px;padding:2px 8px;white-space:nowrap;">✅ ${e(s.delivery)}</span>${deliveryTimeHtml}`;
+  } else {
+    deliveryHtml = `<span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 8px;white-space:nowrap;">⏳ Delivery Pending</span>`;
+  }
 
   const itemRowsHtml = itemsFiltered.map(i => `
     <div class="inv-items-row">
@@ -3705,10 +3718,17 @@ async function submitShipment() {
     variable:  fmtMoney(variableCost),
     handling:  fmtMoney(handling),
     quote:     fmtMoney(quoteAmt),
-    fbCostRaw:   fmtMoney(fbCost),
-    fbCost:      fmtMoney(fbCost),
-    warehouse:   document.getElementById('m-warehouse').value.trim(),
-    destCountry: document.getElementById('m-dest-country').value.trim(),
+    fbCostRaw:    fmtMoney(fbCost),
+    fbCost:       fmtMoney(fbCost),
+    warehouse:    document.getElementById('m-warehouse').value.trim(),
+    destCountry:  document.getElementById('m-dest-country').value.trim(),
+    deliveryDays: (() => {
+      const conf = document.getElementById('m-confirmed').value.trim();
+      const del  = document.getElementById('m-delivery').value.trim();
+      if (!conf || !del) return '';
+      const d = Math.round((new Date(del) - new Date(conf)) / 86400000);
+      return (!isNaN(d) && d > 0) ? String(d) : '';
+    })(),
     items
   };
 
