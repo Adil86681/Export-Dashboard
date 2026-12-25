@@ -2749,11 +2749,20 @@ function renderBlockV2(s) {
     const days = s.deliveryDays || (() => {
       const from = s.confirmed || s.planned;
       if (!from) return '';
-      const d = Math.round((new Date(s.delivery) - new Date(from)) / 86400000);
-      return (!isNaN(d) && d > 0) ? String(d) : '';
+      let start = new Date(from), end = new Date(s.delivery);
+      if (isNaN(start) || isNaN(end) || end <= start) return '';
+      let bdays = 0;
+      const cur = new Date(start);
+      cur.setDate(cur.getDate() + 1); // start counting day after dispatch
+      while (cur <= end) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) bdays++;
+        cur.setDate(cur.getDate() + 1);
+      }
+      return bdays > 0 ? String(bdays) : '';
     })();
     if (days) {
-      deliveryTimeHtml = ` <span style="font-family:'DM Mono',monospace;font-size:11px;color:#1d4ed8;background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:2px 8px;white-space:nowrap;">🕐 ${days} days</span>`;
+      deliveryTimeHtml = ` <span style="font-family:'DM Mono',monospace;font-size:11px;color:#1d4ed8;background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:2px 8px;white-space:nowrap;">🕐 ${days} business days</span>`;
     }
     deliveryHtml = `<span style="font-family:'DM Mono',monospace;font-size:11px;color:#047857;background:#d1fae5;border:1px solid #6ee7b7;border-radius:4px;padding:2px 8px;white-space:nowrap;">✅ ${e(s.delivery)}</span>${deliveryTimeHtml}`;
   } else {
@@ -3727,8 +3736,17 @@ async function submitShipment() {
       const from = document.getElementById('m-confirmed').value.trim() || document.getElementById('m-planned').value.trim();
       const del  = document.getElementById('m-delivery').value.trim();
       if (!from || !del) return '';
-      const d = Math.round((new Date(del) - new Date(from)) / 86400000);
-      return (!isNaN(d) && d > 0) ? String(d) : '';
+      let start = new Date(from), end = new Date(del);
+      if (isNaN(start) || isNaN(end) || end <= start) return '';
+      let bdays = 0;
+      const cur = new Date(start);
+      cur.setDate(cur.getDate() + 1);
+      while (cur <= end) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) bdays++;
+        cur.setDate(cur.getDate() + 1);
+      }
+      return bdays > 0 ? String(bdays) : '';
     })(),
     items
   };
