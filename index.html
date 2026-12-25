@@ -2047,6 +2047,10 @@
             <input type="text" id="m-client" placeholder="e.g. Discord" oninput="recalcModal()" />
           </div>
           <div class="modal-field">
+            <label>End User Name</label>
+            <input type="text" id="m-enduser" placeholder="e.g. Jane Smith" />
+          </div>
+          <div class="modal-field">
             <label>Firstbase Order ID</label>
             <input type="text" id="m-orderid" placeholder="e.g. abc123..." />
           </div>
@@ -2512,6 +2516,7 @@ async function loadShipments() {
       month:     r['Month'] || '',
       num:       parseInt(r['Num']) || idx+1,
       client:    r['Client'] || '',
+      endUser:   r['End User Name'] || '',
       orderId:   r['Order ID'] || '',
       planned:   r['Planned'] || '',
       confirmed: r['Confirmed'] || '',
@@ -2525,6 +2530,8 @@ async function loadShipments() {
       handling:  r['Handling'] || '',
       quote:     r['Quote'] || '',
       fbCost:    r['FB Cost'] || '',
+      warehouse:   r['Warehouse'] || '',
+      destCountry: r['Destination Country'] || '',
       items: (r['Item Countries']||'').split(' | ').map((c,i) => ({
         country: c.trim(),
         item:    ((r['Item Names']||'').split(' | ')[i]||'').trim(),
@@ -3100,7 +3107,7 @@ function openAddShipment() {
   for (let i = 0; i < 5; i++) addItemRow();
 
   // Reset all fields
-  ['m-client','m-orderid','m-planned','m-confirmed','m-delivery','m-ior','m-invoice'].forEach(id => {
+  ['m-client','m-enduser','m-orderid','m-planned','m-confirmed','m-delivery','m-ior','m-invoice'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   // Reset date pickers
@@ -3152,6 +3159,7 @@ function openEditShipment(num) {
 
   // Fill basic fields
   document.getElementById('m-client').value    = s.client || '';
+  document.getElementById('m-enduser').value   = s.endUser || '';
   document.getElementById('m-orderid').value   = s.orderId || '';
   document.getElementById('m-planned').value   = s.planned || '';
   document.getElementById('m-confirmed').value = s.confirmed || '';
@@ -3192,6 +3200,11 @@ function openEditShipment(num) {
   document.getElementById('m-handling').value     = parseMoney(s.handling) || '';
   document.getElementById('m-quote-input').value  = parseMoney(s.quote)    || '';
   document.getElementById('m-fbcost').value       = parseMoney(s.fbCostRaw)|| '';
+
+  // Restore warehouse + destination country so recalcTaxes works correctly
+  document.getElementById('m-warehouse').value = s.warehouse || '';
+  onModalWarehouseChange();
+  document.getElementById('m-dest-country').value = s.destCountry || '';
 
   document.getElementById('modal-error').style.display = 'none';
 
@@ -3645,8 +3658,9 @@ async function submitShipment() {
   const errEl = document.getElementById('modal-error');
   errEl.style.display = 'none';
 
-  const client  = document.getElementById('m-client').value.trim();
-  const month   = document.getElementById('m-month').value;
+  const client   = document.getElementById('m-client').value.trim();
+  const endUser  = document.getElementById('m-enduser').value.trim();
+  const month    = document.getElementById('m-month').value;
 
   const destCountry = document.getElementById('m-dest-country').value.trim() || '—';
   const rows = document.querySelectorAll('#m-items-container .item-row');
@@ -3676,6 +3690,7 @@ async function submitShipment() {
     month:     month || '',
     num:       shipNum,
     client:    client || '',
+    endUser:   endUser || '',
     orderId:   document.getElementById('m-orderid').value.trim(),
     planned:   document.getElementById('m-planned').value.trim(),
     confirmed: document.getElementById('m-confirmed').value.trim(),
@@ -3688,8 +3703,10 @@ async function submitShipment() {
     variable:  fmtMoney(variableCost),
     handling:  fmtMoney(handling),
     quote:     fmtMoney(quoteAmt),
-    fbCostRaw: fmtMoney(fbCost),
-    fbCost:    fmtMoney(fbCost),
+    fbCostRaw:   fmtMoney(fbCost),
+    fbCost:      fmtMoney(fbCost),
+    warehouse:   document.getElementById('m-warehouse').value.trim(),
+    destCountry: document.getElementById('m-dest-country').value.trim(),
     items
   };
 
