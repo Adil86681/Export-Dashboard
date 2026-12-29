@@ -2304,6 +2304,15 @@
 
     <div style="display:grid;gap:16px;">
       <div>
+        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Warehouse <span style="color:var(--warn)">*</span></label>
+        <select id="ac-warehouse" onchange="onAcWarehouseChange()" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+          <option value="">— Select warehouse —</option>
+          <option value="US">US (SLC)</option>
+          <option value="DE">DE (Germany)</option>
+          <option value="SG">SG (Singapore)</option>
+        </select>
+      </div>
+      <div>
         <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Country Name <span style="color:var(--warn)">*</span></label>
         <input type="text" id="ac-name" placeholder="e.g. Singapore" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
       </div>
@@ -2315,18 +2324,22 @@
         </div>
       </div>
       <div>
-        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">IOR Minimum Fee (USD) <span style="color:var(--warn)">*</span></label>
+        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">IOR Minimum Fee (<span id="ac-ior-currency-label">USD</span>) <span style="color:var(--warn)">*</span></label>
         <div style="display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color 0.2s;" id="ac-ior-wrap">
-          <span style="padding:0 12px;color:var(--muted);font-family:'DM Mono',monospace;font-size:13px;">$</span>
+          <span id="ac-ior-symbol" style="padding:0 12px;color:var(--muted);font-family:'DM Mono',monospace;font-size:13px;">$</span>
           <input type="number" id="ac-ior" placeholder="e.g. 500" min="0" step="0.01" style="flex:1;background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px 10px 0;outline:none;" onfocus="document.getElementById('ac-ior-wrap').style.borderColor='var(--accent)'" onblur="document.getElementById('ac-ior-wrap').style.borderColor='var(--border)'" />
         </div>
       </div>
       <div>
-        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Fixed Cost Per Shipment (USD) <span style="color:var(--warn)">*</span></label>
+        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Fixed Cost Per Shipment (<span id="ac-fixed-currency-label">USD</span>) <span style="color:var(--warn)">*</span></label>
         <div style="display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color 0.2s;" id="ac-fixed-wrap">
-          <span style="padding:0 12px;color:var(--muted);font-family:'DM Mono',monospace;font-size:13px;">$</span>
+          <span id="ac-fixed-symbol" style="padding:0 12px;color:var(--muted);font-family:'DM Mono',monospace;font-size:13px;">$</span>
           <input type="number" id="ac-fixed" placeholder="e.g. 1200" min="0" step="0.01" style="flex:1;background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px 10px 0;outline:none;" onfocus="document.getElementById('ac-fixed-wrap').style.borderColor='var(--accent)'" onblur="document.getElementById('ac-fixed-wrap').style.borderColor='var(--border)'" />
         </div>
+      </div>
+      <div>
+        <label style="display:block;font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Transit Time <span style="color:var(--warn)">*</span></label>
+        <input type="text" id="ac-transit" placeholder="e.g. ~15 business days" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
       </div>
     </div>
 
@@ -4350,15 +4363,29 @@ function generateCreateQuotePDF() {
 }
 
 // ── CUSTOM COUNTRIES (Google Sheets via Apps Script) ─────────────
+function onAcWarehouseChange() {
+  const wh = document.getElementById('ac-warehouse').value;
+  const isEUR = wh === 'DE';
+  const symbol = isEUR ? '€' : '$';
+  const currency = isEUR ? 'EUR' : 'USD';
+  document.getElementById('ac-ior-symbol').textContent = symbol;
+  document.getElementById('ac-fixed-symbol').textContent = symbol;
+  document.getElementById('ac-ior-currency-label').textContent = currency;
+  document.getElementById('ac-fixed-currency-label').textContent = currency;
+}
+
 function openAddCountry() {
+  document.getElementById('ac-warehouse').value='';
   document.getElementById('ac-name').value='';
   document.getElementById('ac-duty').value='';
   document.getElementById('ac-ior').value='';
   document.getElementById('ac-fixed').value='';
+  document.getElementById('ac-transit').value='';
   document.getElementById('ac-error').style.display='none';
+  onAcWarehouseChange(); // reset currency symbols
   const modal = document.getElementById('add-country-modal');
   modal.style.display='flex';
-  setTimeout(()=>document.getElementById('ac-name').focus(), 50);
+  setTimeout(()=>document.getElementById('ac-warehouse').focus(), 50);
 }
 
 function closeAddCountry() {
@@ -4366,20 +4393,25 @@ function closeAddCountry() {
 }
 
 async function submitAddCountry() {
+  const whRaw    = document.getElementById('ac-warehouse').value.trim();
   const name     = document.getElementById('ac-name').value.trim();
   const dutyRaw  = document.getElementById('ac-duty').value.trim();
   const iorRaw   = document.getElementById('ac-ior').value.trim();
   const fixedRaw = document.getElementById('ac-fixed').value.trim();
+  const transit  = document.getElementById('ac-transit').value.trim() || '~20 business days';
 
-  if (!name)                         { showAcError('Country name is required.'); return; }
-  if (dutyRaw===''||isNaN(+dutyRaw)) { showAcError('Local Duties & Tax is required and must be a number.'); return; }
-  if (iorRaw===''||isNaN(+iorRaw))   { showAcError('IOR Minimum Fee is required and must be a number.'); return; }
+  const WH_KEY_MAP = { US:'us', DE:'de', SG:'sg' };
+  const whKey = WH_KEY_MAP[whRaw];
+
+  if (!whRaw)                         { showAcError('Please select a warehouse.'); return; }
+  if (!name)                          { showAcError('Country name is required.'); return; }
+  if (dutyRaw===''||isNaN(+dutyRaw))  { showAcError('Local Duties & Tax is required and must be a number.'); return; }
+  if (iorRaw===''||isNaN(+iorRaw))    { showAcError('IOR Minimum Fee is required and must be a number.'); return; }
   if (fixedRaw===''||isNaN(+fixedRaw)){ showAcError('Fixed Cost Per Shipment is required and must be a number.'); return; }
 
-  // Check duplicate against current rate data
-  const wh = document.getElementById('warehouse').value || 'us';
-  if (rates[wh] && rates[wh].countries[name]) {
-    showAcError(`"${name}" already exists in the country list.`);
+  // Check duplicate only against the selected warehouse
+  if (rates[whKey] && rates[whKey].countries[name]) {
+    showAcError(`"${name}" already exists for the ${whRaw} warehouse.`);
     return;
   }
 
@@ -4390,20 +4422,23 @@ async function submitAddCountry() {
   const btn = document.querySelector('#add-country-modal button[onclick="submitAddCountry()"]');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
 
-  const res = await gasPost({ action:'addCountry', name, duty, ior, fixed, transit:'~20 business days' });
+  const res = await gasPost({ action:'addCountry', name, warehouse: whRaw, duty, ior, fixed, transit });
 
   if (btn) { btn.disabled = false; btn.textContent = 'Save Country'; }
 
   if (res && res.success) {
     closeAddCountry();
-    // Add to local rates immediately so UI updates without reload
-    Object.keys(rates).forEach(w => {
-      rates[w].countries[name] = { duty, ior, fixed, transit:'~20 business days' };
-    });
-    onWarehouseChange();
-    const cs = document.getElementById('country');
-    cs.value = name;
-    calculate();
+    // Add only to the selected warehouse in local rates
+    if (!rates[whKey]) rates[whKey] = { currency: whRaw === 'DE' ? 'EUR' : 'USD', countries: {} };
+    rates[whKey].countries[name] = { duty, ior, fixed, transit };
+    // Refresh calculator dropdown if the same warehouse is selected
+    const calcWh = document.getElementById('warehouse').value;
+    if (calcWh === whKey) {
+      onWarehouseChange();
+      const cs = document.getElementById('country');
+      cs.value = name;
+      calculate();
+    }
   } else {
     showAcError('Save failed: ' + (res && res.error ? res.error : 'unknown error'));
   }
